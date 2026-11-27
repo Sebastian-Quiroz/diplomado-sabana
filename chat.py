@@ -47,7 +47,7 @@ while True:
     mensajes = [instruccion] + (historial if USAR_MEMORIA else []) + [mensaje]
     # Consultar al modelo y mostrar el contenido de su AIMessage.
     respuesta = llm.invoke(mensajes)
-    print("Bot:", respuesta.content, "\n")
+    print(respuesta.model_dump_json(indent=2))
 
     # Conservar pregunta y respuesta final para el próximo turno.
     if USAR_MEMORIA:
