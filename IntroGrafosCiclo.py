@@ -103,8 +103,17 @@ grafo.add_conditional_edges(
 agente = grafo.compile()
 
 
-# 7. Dibujo del grafo en la terminal.
+# 7. Dibujo del grafo.
+# ASCII en la terminal (simplificado: no muestra bien la flecha de regreso).
 print(agente.get_graph().draw_ascii())
+
+# PNG con el ciclo visible. Usa Mermaid; requiere conexión a internet.
+try:
+    destino = Path(__file__).resolve().parent / "grafo_ciclo.png"
+    destino.write_bytes(agente.get_graph().draw_mermaid_png())
+    print(f"Diagrama guardado en: {destino}")
+except Exception as e:
+    print(f"No se pudo generar el PNG ({e}). El ASCII de arriba igual es válido.")
 
 
 # 8. Ejecución.
