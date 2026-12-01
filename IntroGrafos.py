@@ -119,6 +119,7 @@ grafo.add_edge("Documental_node", END)
 grafo.add_edge("Analista_node", END)
 
 agente = grafo.compile()
+print(agente.get_graph().draw_ascii())
 
 
 # 7. Ejecución del chat.
