@@ -104,19 +104,19 @@ def seleccionar_agente(estado: Estado):
 grafo = StateGraph(Estado)
 
 grafo.add_node("orquestador", orquestador)
-grafo.add_node("Documental", Documental)
-grafo.add_node("Analista", Analista)
+grafo.add_node("Documental_node", Documental)
+grafo.add_node("Analista_node", Analista)
 
 grafo.add_edge(START, "orquestador")
 
 grafo.add_conditional_edges(
     "orquestador",
     seleccionar_agente,  # Debe ser una función de enrutamiento
-    {"Documental": "Documental", "Analista": "Analista"},
+    {"Documental": "Documental_node", "Analista": "Analista_node"},
 )
 
-grafo.add_edge("Documental", END)
-grafo.add_edge("Analista", END)
+grafo.add_edge("Documental_node", END)
+grafo.add_edge("Analista_node", END)
 
 agente = grafo.compile()
 
