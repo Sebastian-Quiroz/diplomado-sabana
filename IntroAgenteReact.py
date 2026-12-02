@@ -75,10 +75,13 @@ def analizar_solicitudes(solicitudes: list[dict]) -> dict:
 
 # Lista de herramientas y un índice para buscarlas por nombre al ejecutarlas.
 herramientas = [leer_csv, analizar_solicitudes]
+print('herramientas: ', herramientas)
 herramientas_por_nombre = {h.name: h for h in herramientas}
+print('herramientas_por_nombre',herramientas_por_nombre)
 
 # bind_tools: le "muestra" las herramientas al modelo para que pueda pedirlas.
 llm_con_tools = llm.bind_tools(herramientas)
+print('\nllm_con_tools',llm_con_tools)
 
 
 # 3. Estado.
@@ -93,15 +96,17 @@ class Estado(TypedDict):
 def nodo_modelo(estado: Estado):
     """Llama al modelo. Él decidirá si responde o si pide una herramienta."""
     respuesta = llm_con_tools.invoke(estado["mensajes"])
+    print('\n\nrespuesta nodo_modelo.content: ',respuesta.content)
+    print('\n\nrespuesta nodo_modelo.tool_calls: ', respuesta.tool_calls)
     return {"mensajes": [respuesta]}
 
 
 def nodo_tools(estado: Estado):
     """Ejecuta las herramientas que el modelo pidió en su último mensaje."""
-    ultimo = estado["mensajes"][-1]
+    ultimo_mensaje = estado["mensajes"][-1]
     salidas = []
 
-    for llamada in ultimo.tool_calls:
+    for llamada in ultimo_mensaje.tool_calls:
         herramienta = herramientas_por_nombre[llamada["name"]]
         resultado = herramienta.invoke(llamada["args"])
         # El resultado vuelve como ToolMessage, ligado al id de la llamada.
@@ -118,8 +123,8 @@ def hay_que_usar_tools(estado: Estado):
     """Mira el último mensaje del modelo:
     - si pidió herramientas -> vamos al nodo_tools
     - si no -> terminamos (el modelo ya dio respuesta final)."""
-    ultimo = estado["mensajes"][-1]
-    if getattr(ultimo, "tool_calls", None):
+    ultimo_mensaje = estado["mensajes"][-1]
+    if getattr(ultimo_mensaje, "tool_calls", None):
         return "usar_tools"
     return "fin"
 
@@ -170,26 +175,26 @@ while True:
     if not usuario:
         continue
 
-    # stream: en vez de esperar el resultado final, vemos cada paso del ciclo.
-    # Cada "paso" es la salida de un nodo (modelo_node o tools_node).
+    # stream: en vez de esperar el resultado final, vemos el estado tras cada nodo.
+    # Cada vuelta entrega el ESTADO COMPLETO en ese momento del ciclo.
     print("\n--- Pasos del agente ---")
     estado_final = None
-    for paso in agente.stream(
+    for estado_actual in agente.stream(
         {"mensajes": [system, HumanMessage(content=usuario)]},
         stream_mode="values",
     ):
-        estado_final = paso
-        ultimo = paso["mensajes"][-1]
+        estado_final = estado_actual
+        ultimo_mensaje = estado_actual["mensajes"][-1]
 
         # El modelo pidió una o más herramientas.
-        if getattr(ultimo, "tool_calls", None):
-            for llamada in ultimo.tool_calls:
+        if getattr(ultimo_mensaje, "tool_calls", None):
+            for llamada in ultimo_mensaje.tool_calls:
                 print(f"[modelo] pide herramienta: {llamada['name']}({llamada['args']})")
         # Resultado devuelto por una herramienta.
-        elif ultimo.__class__.__name__ == "ToolMessage":
-            print(f"[tool] resultado: {ultimo.content}")
+        elif ultimo_mensaje.__class__.__name__ == "ToolMessage":
+            print(f"[tool] resultado: {ultimo_mensaje.content}")
         # Mensaje de texto del modelo (puede ser la respuesta final).
-        elif ultimo.__class__.__name__ == "AIMessage" and ultimo.content:
-            print(f"[modelo] dice: {ultimo.content[:80]}...")
+        elif ultimo_mensaje.__class__.__name__ == "AIMessage" and ultimo_mensaje.content:
+            print(f"[modelo] dice: {ultimo_mensaje.content[:80]}...")
 
     print("\nRespuesta final:", estado_final["mensajes"][-1].content, "\n")
