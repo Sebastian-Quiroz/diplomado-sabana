@@ -123,9 +123,9 @@ def Analista(estado: Estado):
     )
 
     # Construir los mensajes para el LLM.
-    instruccion_orquestador = SystemMessage(content=system_Analista)
+    instruccion_analista = SystemMessage(content=system_Analista)
 
-    solicitud_orquestador = HumanMessage(
+    solicitud_analista = HumanMessage(
         content=f"""
         Pregunta: {usuario}
         Resultados del análisis: {proceso.stdout}
@@ -137,8 +137,8 @@ def Analista(estado: Estado):
     )
 
     respuesta = llm.invoke([
-        instruccion_orquestador,
-        solicitud_orquestador
+        instruccion_analista,
+        solicitud_analista
     ])
 
     return {"respuesta": respuesta.content}
@@ -175,9 +175,9 @@ def Documental(estado: Estado):
         return {"datos": datos}
 
     # Si únicamente se requiere consultar, construir la respuesta.
-    instruccion_orquestador = SystemMessage(content=system_Documental)
+    instruccion_documental = SystemMessage(content=system_Documental)
 
-    solicitud_orquestador = HumanMessage(
+    solicitud_documental = HumanMessage(
         content=f"""
         Pregunta: {usuario}
         Datos: {datos}
@@ -187,8 +187,8 @@ def Documental(estado: Estado):
     )
 
     respuesta = llm.invoke([
-        instruccion_orquestador,
-        solicitud_orquestador
+        instruccion_documental,
+        solicitud_documental
     ])
 
     return {
@@ -223,25 +223,25 @@ def ruta_Documental(estado: Estado):
 # 6. Construcción del grafo.
 grafo = StateGraph(Estado)
 
-grafo.add_node("orquestador", orquestador)
-grafo.add_node("Documental", Documental)
-grafo.add_node("Analista", Analista)
+grafo.add_node("orquestador_node", orquestador)
+grafo.add_node("Documental_node", Documental)
+grafo.add_node("Analista_node", Analista)
 
-grafo.add_edge(START, "orquestador")
+grafo.add_edge(START, "orquestador_node")
 
 grafo.add_conditional_edges(
-    "orquestador",
+    "orquestador_node",
     seleccionar_agente,
-    {"Documental": "Documental", "Fin": END},
+    {"Documental": "Documental_node", "Fin": END},
 )
 
 grafo.add_conditional_edges(
-    "Documental",
+    "Documental_node",
     ruta_Documental,
-    {"Analista": "Analista", "Fin": END},
+    {"Analista": "Analista_node", "Fin": END},
 )
 
-grafo.add_edge("Analista", END)
+grafo.add_edge("Analista_node", END)
 
 agente = grafo.compile()
 
