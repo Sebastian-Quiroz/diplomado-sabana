@@ -8,8 +8,8 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_community.document_loaders import TextLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
-# from langchain_chroma import Chroma
+#from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_chroma import Chroma
 
 
 # 1. Conectarnos a OpenRouter.
@@ -42,7 +42,6 @@ embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 )
 
-'''
 # 5. Crear el almacén vectorial en memoria fisica
 base_vectorial = Chroma(
     collection_name="documentos_rag",
@@ -52,13 +51,13 @@ base_vectorial = Chroma(
 #base_vectorial.reset_collection()
 if (not Path("./base_vectorial").is_dir()) or (not base_vectorial.get(limit=1)["ids"]):
     base_vectorial.add_documents(chunks)
-'''
 
+'''
 # 5. Crear el almacén vectorial en memoria
 base_vectorial = InMemoryVectorStore(embeddings)
 #base_vectorial.reset_collection()
 base_vectorial.add_documents(chunks)
-
+'''
 
 # 6. Crear el recuperador.
 retriever = base_vectorial.as_retriever(
